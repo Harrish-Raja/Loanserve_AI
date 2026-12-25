@@ -1,0 +1,38 @@
+# LoanServe: one container, REST API and Swagger on API_PORT (default 8000).
+#
+#   docker compose up -d --build     start (or rebuild after a code change)
+#   docker compose down              stop (saved data is kept)
+#   docker compose down -v           stop and wipe all saved data
+#
+# Values come from .env, which run_on_ec2.sh writes.
+name: loanserve
+
+services:
+  loanserve:
+    build: .
+    image: loanserve:latest
+    container_name: loanserve
+    restart: unless-stopped
+    environment:
+      LOANSERVE_JWT_SECRET: ${LOANSERVE_JWT_SECRET:?set it in .env, e.g. with openssl rand -hex 32}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+    ports:
+      # API_BIND=127.0.0.1 keeps the API private; reach it through an SSH tunnel.
+      - "${API_BIND:-0.0.0.0}:${API_PORT:-8000}:8000"
+    volumes:
+      - state:/app/state     # applications, assistant threads, audit and request logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 2m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  state:

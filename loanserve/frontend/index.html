@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoanServe</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2300734d'/><path d='M11 8v16h11' fill='none' stroke='white' stroke-width='4'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="signin" class="signin" hidden>
+  <section class="signin-card">
+    <p class="brand">LoanServe</p>
+    <h1 id="auth-title">Log in</h1>
+    <form id="auth-form">
+      <label>User name <input name="user_name" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+      <label id="role-field" hidden>Role
+        <select name="role">
+          <option value="loan_officer">Loan officer</option>
+          <option value="administrator">Administrator (can also delete)</option>
+        </select>
+      </label>
+      <p class="form-error" id="auth-error" role="alert"></p>
+      <button class="primary" id="auth-submit">Log in</button>
+    </form>
+    <p class="muted"><span id="auth-hint">No account yet?</span> <button class="link" id="auth-switch">Create one</button></p>
+  </section>
+</main>
+
+<div id="app" hidden>
+  <header class="topbar">
+    <p class="brand">LoanServe</p>
+    <nav aria-label="Main">
+      <a href="#applications">Applications</a>
+      <a href="#new">New application</a>
+      <a href="#assistant">Assistant</a>
+      <a href="#approvals" id="nav-approvals" hidden>Approvals</a>
+    </nav>
+    <div class="who"><span id="who"></span><button class="link" id="logout">Log out</button></div>
+  </header>
+
+  <main class="page">
+    <section id="view-applications" hidden>
+      <div class="page-head">
+        <h1>Applications</h1>
+        <a class="button primary" href="#new">New application</a>
+      </div>
+      <dl class="stats" id="stats"></dl>
+      <div class="filters">
+        <label>Loan type
+          <select id="filter-type">
+            <option value="">All</option><option value="home">Home</option><option value="vehicle">Vehicle</option>
+            <option value="gold">Gold</option><option value="personal">Personal</option>
+          </select>
+        </label>
+        <label>Result
+          <select id="filter-result"><option value="">All</option><option value="yes">Eligible</option><option value="no">Not eligible</option></select>
+        </label>
+        <label class="grow">Find <input id="filter-text" type="search" placeholder="Name or application ID"></label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Applicant</th><th>Loan</th><th class="num">Amount</th><th class="num">Monthly instalment</th><th>Result</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty" hidden></div>
+      </div>
+      <div class="pager" id="pager" hidden>
+        <button id="prev">Previous</button><span id="page-label"></span><button id="next">Next</button>
+      </div>
+    </section>
+
+    <section id="view-new" hidden>
+      <div class="page-head">
+        <h1 id="form-title">New application</h1>
+        <button id="sample" type="button">Fill with sample data</button>
+      </div>
+      <p class="muted" id="edit-note" hidden>Enter the PAN, mobile and email again. The server does not send them back once saved.</p>
+      <form id="loan-form" class="loan-form" novalidate>
+        <fieldset>
+          <legend>Applicant</legend>
+          <label>Full name <input name="applicant_name" autocomplete="off" required></label>
+          <label>Age <input name="age_years" type="number" min="18" max="100" required></label>
+          <label>PAN <input name="pan_number" placeholder="ABCDE1234F" autocomplete="off" required></label>
+          <label>Mobile <input name="mobile_number" inputmode="numeric" placeholder="9876543210" autocomplete="off" required></label>
+          <label class="wide">Email <input name="email_address" type="email" autocomplete="off" required></label>
+          <label>Monthly income (₹) <input name="monthly_income_inr" type="number" min="1" step="any" required></label>
+          <label>Credit score <input name="credit_score" type="number" min="300" max="900" required></label>
+        </fieldset>
+        <fieldset>
+          <legend>Loan</legend>
+          <label>Loan type
+            <select name="loan_type"><option value="personal">Personal</option><option value="home">Home</option><option value="vehicle">Vehicle</option><option value="gold">Gold</option></select>
+          </label>
+          <label>Amount (₹) <input name="loan_amount_inr" type="number" min="1" step="any" required></label>
+          <label>Tenure (months) <input name="tenure_months" type="number" min="1" max="300" required></label>
+          <label id="collateral-field">Collateral value (₹) <input name="collateral_value_inr" type="number" min="1" step="any"></label>
+        </fieldset>
+        <p class="form-error" id="loan-error" role="alert"></p>
+        <div class="actions"><button class="primary" id="loan-submit">Check and save</button><a href="#applications" class="button">Cancel</a></div>
+      </form>
+    </section>
+
+    <section id="view-assistant" hidden>
+      <div class="page-head"><h1>Assistant</h1></div>
+      <p class="muted">Ask about instalments, policies, or an application in the historical loan book. Applications you create here are not in that book.</p>
+      <div id="chat" class="chat" aria-live="polite"></div>
+      <div class="suggestions" id="suggestions"></div>
+      <form id="ask-form" class="ask">
+        <input name="question" aria-label="Your question" placeholder="Type a question" minlength="5" autocomplete="off" required>
+        <button class="primary" id="ask-submit">Ask</button>
+      </form>
+    </section>
+
+    <section id="view-approvals" hidden>
+      <div class="page-head"><h1>Approvals</h1><button id="refresh-approvals">Refresh</button></div>
+      <p class="muted">Assistant requests that need a manager. Approving sends the drafted answer to the person who asked. Declining tells them the request was declined.</p>
+      <div id="approvals" class="approvals"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="detail" aria-labelledby="detail-title"><div id="detail-body"></div></dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
